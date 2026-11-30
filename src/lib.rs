@@ -119,6 +119,13 @@ fn setup_webview(env: &mut jni::Env, activity: &JObject) -> jni::errors::Result<
         jni::jni_sig!("(Z)V"),
         &[JValue::Bool(false)],
     );
+    // Uu tien cache de mo lai nhanh hon (LOAD_CACHE_ELSE_NETWORK = 1)
+    let _ = env.call_method(
+        &settings,
+        jni::jni_str!("setCacheMode"),
+        jni::jni_sig!("(I)V"),
+        &[JValue::Int(1)],
+    );
 
     // User agent di dong de TikTok tra ve giao dien dang cuon doc
     if let Ok(ua) = env.new_string(
@@ -171,6 +178,26 @@ fn setup_webview(env: &mut jni::Env, activity: &JObject) -> jni::errors::Result<
         jni::jni_str!("setBackgroundColor"),
         jni::jni_sig!("(I)V"),
         &[JValue::Int(0xFF000000u32 as i32)],
+    );
+
+    // Cho phep WebView nhan focus / chuot
+    let _ = env.call_method(
+        &webview,
+        jni::jni_str!("setFocusable"),
+        jni::jni_sig!("(Z)V"),
+        &[JValue::Bool(true)],
+    );
+    let _ = env.call_method(
+        &webview,
+        jni::jni_str!("setFocusableInTouchMode"),
+        jni::jni_sig!("(Z)V"),
+        &[JValue::Bool(true)],
+    );
+    let _ = env.call_method(
+        &webview,
+        jni::jni_str!("setClickable"),
+        jni::jni_sig!("(Z)V"),
+        &[JValue::Bool(true)],
     );
 
     // --- Load URL ---

@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.WindowManager;
 import android.widget.TextView;
 
@@ -51,5 +52,29 @@ public class MainActivity extends Activity {
             default:
                 return super.onKeyDown(keyCode, event);
         }
+    }
+
+    /** Chuot: lan banh xe = chuyen video. */
+    @Override
+    public boolean onGenericMotionEvent(MotionEvent event) {
+        if (event.getAction() == MotionEvent.ACTION_SCROLL) {
+            float v = event.getAxisValue(MotionEvent.AXIS_VSCROLL);
+            if (v < 0) {
+                PolicyClient.scrollNext();
+                return true;
+            } else if (v > 0) {
+                PolicyClient.scrollPrev();
+                return true;
+            }
+        }
+        return super.onGenericMotionEvent(event);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (PolicyClient.goBack()) {
+            return;
+        }
+        super.onBackPressed();
     }
 }

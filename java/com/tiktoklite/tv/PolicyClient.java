@@ -3,6 +3,7 @@ package com.tiktoklite.tv;
 import android.net.http.SslError;
 import android.webkit.CookieManager;
 import android.webkit.SslErrorHandler;
+import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -11,6 +12,7 @@ public class PolicyClient extends WebViewClient {
     static { System.loadLibrary("tiktoklite_tv"); }
 
     private static WebView sWebView;
+    private int errorCount = 0;
 
     public native boolean shouldAllow(String url);
 
@@ -28,6 +30,15 @@ public class PolicyClient extends WebViewClient {
 
     static void scrollPrev() { run("window.__ttScroll && window.__ttScroll(-1);"); }
 
+    static boolean goBack() {
+        WebView w = sWebView;
+        if (w != null && w.canGoBack()) {
+            w.goBack();
+            return true;
+        }
+        return false;
+    }
+
     private static void run(String js) {
         WebView w = sWebView;
         if (w != null) {
@@ -42,14 +53,37 @@ public class PolicyClient extends WebViewClient {
     }
 
     @Override
-    public void onPageFinished(WebView view, String url) {
-        sWebView = view;
-        view.evaluateJavascript(JS, null);
+    public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
+        // TV Android 7 hay thieu chung chi goc moi -> cho qua voi TikTok de van xem duoc
+        String url = (error != null && error.getUrl() != null) ? error.getUrl() : "";
+        if (url.contains("tiktok") || url.contains("tiktokcdn") || url.contains("byteoversea")) {
+            handler.proceed();
+        } else {
+            handler.cancel();
+        }
     }
 
     @Override
-    public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
-        handler.cancel();
+    public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+        if (request.isForMainFrame()) {
+            errorCount++;
+            if (errorCount <= 2) {
+                final WebView v = view;
+                view.postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        v.reload();
+                    }
+                }, 2000);
+            }
+        }
+    }
+
+    @Override
+    public void onPageFinished(WebView view, String url) {
+        errorCount = 0;
+        sWebView = view;
+        view.evaluateJavascript(JS, null);
     }
 
     private static final String JS =
