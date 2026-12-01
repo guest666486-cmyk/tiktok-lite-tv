@@ -7,16 +7,14 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.os.SystemClock;
+import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.WebView;
 import android.widget.FrameLayout;
 
-/**
- * Chuot ao kieu may tinh: con tro hien tren man hinh, di chuyen bang D-pad,
- * bam OK de click. Lăn banh xe chuot that van chay binh thuong.
- */
+/** Chuột ảo kiểu máy tính: con trỏ trên màn hình, D-pad di chuyển, OK click. */
 public class VirtualMouse {
     private static CursorView sCursor;
     private static Activity sActivity;
@@ -31,7 +29,7 @@ public class VirtualMouse {
             c.setFocusable(false);
             c.setFocusableInTouchMode(false);
             c.setSoundEffectsEnabled(false);
-            int size = dp(activity, 44);
+            int size = dp(activity, 40);
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(size, size);
             root.addView(c, lp);
             sCursor = c;
@@ -73,27 +71,48 @@ public class VirtualMouse {
         if (y > maxY) y = maxY;
         c.setX(x);
         c.setY(y);
+        c.invalidate();
     }
 
     static void click() {
         CursorView c = sCursor;
         if (c == null) return;
-        float x = c.getX() + c.getWidth() * CursorView.TIP_X;
-        float y = c.getY() + c.getHeight() * CursorView.TIP_Y;
-        long now = SystemClock.uptimeMillis();
-        MotionEvent down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, x, y, 0);
-        MotionEvent up = MotionEvent.obtain(now, now + 60, MotionEvent.ACTION_UP, x, y, 0);
-
         WebView w = PolicyClient.getWebView();
+
         if (w != null) {
+            int[] cl = new int[2];
+            int[] wl = new int[2];
+            c.getLocationOnScreen(cl);
+            w.getLocationOnScreen(wl);
+            float x = cl[0] + c.getWidth() * CursorView.TIP_X - wl[0];
+            float y = cl[1] + c.getHeight() * CursorView.TIP_Y - wl[1];
+            long now = SystemClock.uptimeMillis();
+            MotionEvent down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, x, y, 0);
+            down.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+            final MotionEvent up = MotionEvent.obtain(now, now + 60, MotionEvent.ACTION_UP, x, y, 0);
+            up.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+            w.requestFocus();
             w.dispatchTouchEvent(down);
-            w.dispatchTouchEvent(up);
+            final WebView v = w;
+            w.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    v.dispatchTouchEvent(up);
+                    up.recycle();
+                }
+            }, 60);
+            down.recycle();
         } else if (sActivity != null) {
+            float x = c.getX() + c.getWidth() * CursorView.TIP_X;
+            float y = c.getY() + c.getHeight() * CursorView.TIP_Y;
+            long now = SystemClock.uptimeMillis();
+            MotionEvent down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, x, y, 0);
+            MotionEvent up = MotionEvent.obtain(now, now + 60, MotionEvent.ACTION_UP, x, y, 0);
             sActivity.dispatchTouchEvent(down);
             sActivity.dispatchTouchEvent(up);
+            down.recycle();
+            up.recycle();
         }
-        down.recycle();
-        up.recycle();
     }
 
     private static int dp(Context ctx, int v) {
@@ -101,8 +120,8 @@ public class VirtualMouse {
     }
 
     static class CursorView extends View {
-        static final float TIP_X = 0.08f;
-        static final float TIP_Y = 0.04f;
+        static final float TIP_X = 0.10f;
+        static final float TIP_Y = 0.06f;
 
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -123,13 +142,13 @@ public class VirtualMouse {
             float w = getWidth();
             float h = getHeight();
             path.reset();
-            path.moveTo(w * 0.08f, h * 0.04f);
-            path.lineTo(w * 0.08f, h * 0.78f);
-            path.lineTo(w * 0.28f, h * 0.60f);
-            path.lineTo(w * 0.44f, h * 0.94f);
-            path.lineTo(w * 0.58f, h * 0.87f);
-            path.lineTo(w * 0.42f, h * 0.55f);
-            path.lineTo(w * 0.68f, h * 0.55f);
+            path.moveTo(w * 0.10f, h * 0.06f);
+            path.lineTo(w * 0.10f, h * 0.80f);
+            path.lineTo(w * 0.30f, h * 0.62f);
+            path.lineTo(w * 0.46f, h * 0.96f);
+            path.lineTo(w * 0.60f, h * 0.89f);
+            path.lineTo(w * 0.44f, h * 0.57f);
+            path.lineTo(w * 0.70f, h * 0.57f);
             path.close();
             canvas.drawPath(path, fill);
             canvas.drawPath(path, stroke);

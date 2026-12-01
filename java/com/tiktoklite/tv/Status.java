@@ -27,6 +27,12 @@ public class Status {
             root.addView(tv, lp);
             sText = tv;
             show("Đang tải TikTok...\nMENU: bật/tắt chuột   OK: click   Back: quay lại");
+            tv.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    hide();
+                }
+            }, 20000);
         } catch (Throwable ignored) {
         }
     }

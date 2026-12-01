@@ -3,6 +3,7 @@ package com.tiktoklite.tv;
 import android.app.Activity;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.view.InputEvent;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.WindowManager;
@@ -43,29 +44,41 @@ public class MainActivity extends Activity {
         setContentView(tv);
     }
 
+    /**
+     * Phải chặn ở dispatchKeyEvent, vì WebView ăn hết phím D-pad trước khi tới onKeyDown.
+     */
     @Override
-    public boolean onKeyDown(int keyCode, KeyEvent event) {
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        if (event.getAction() == KeyEvent.ACTION_DOWN) {
+            if (handleKey(event.getKeyCode(), event.getRepeatCount())) {
+                return true;
+            }
+        }
+        return super.dispatchKeyEvent(event);
+    }
+
+    private boolean handleKey(int keyCode, int repeat) {
         boolean pointer = VirtualMouse.isVisible();
 
         switch (keyCode) {
             case KeyEvent.KEYCODE_DPAD_UP:
                 if (pointer) { VirtualMouse.move(0, -step()); return true; }
-                return super.onKeyDown(keyCode, event);
+                return false;
             case KeyEvent.KEYCODE_DPAD_DOWN:
                 if (pointer) { VirtualMouse.move(0, step()); return true; }
-                return super.onKeyDown(keyCode, event);
+                return false;
             case KeyEvent.KEYCODE_DPAD_LEFT:
                 if (pointer) { VirtualMouse.move(-step(), 0); return true; }
-                return super.onKeyDown(keyCode, event);
+                return false;
             case KeyEvent.KEYCODE_DPAD_RIGHT:
                 if (pointer) { VirtualMouse.move(step(), 0); return true; }
-                return super.onKeyDown(keyCode, event);
+                return false;
 
             case KeyEvent.KEYCODE_DPAD_CENTER:
             case KeyEvent.KEYCODE_ENTER:
             case KeyEvent.KEYCODE_NUMPAD_ENTER:
-                if (pointer) { VirtualMouse.click(); return true; }
-                return super.onKeyDown(keyCode, event);
+                if (pointer && repeat == 0) { VirtualMouse.click(); return true; }
+                return false;
 
             case KeyEvent.KEYCODE_PAGE_DOWN:
             case KeyEvent.KEYCODE_MEDIA_NEXT:
@@ -82,12 +95,12 @@ public class MainActivity extends Activity {
             case KeyEvent.KEYCODE_INFO:
                 VirtualMouse.toggle();
                 Status.show(VirtualMouse.isVisible()
-                        ? "Chuột: BẬT (D-pad di chuyển, OK để click)"
+                        ? "Chuột: BẬT (D-pad di chuyển, OK click)"
                         : "Chuột: TẮT (D-pad điều hướng trang)");
                 return true;
 
             default:
-                return super.onKeyDown(keyCode, event);
+                return false;
         }
     }
 
@@ -95,9 +108,9 @@ public class MainActivity extends Activity {
         return (int) (22 * getResources().getDisplayMetrics().density + 0.5f);
     }
 
-    /** Chuột thật: lăn bánh xe = chuyển video. */
+    /** Chuột thật: lăn bánh xe = chuyển video (chặn trước WebView). */
     @Override
-    public boolean onGenericMotionEvent(MotionEvent event) {
+    public boolean dispatchGenericMotionEvent(MotionEvent event) {
         if (event.getAction() == MotionEvent.ACTION_SCROLL) {
             float v = event.getAxisValue(MotionEvent.AXIS_VSCROLL);
             if (v < 0) {
@@ -108,7 +121,7 @@ public class MainActivity extends Activity {
                 return true;
             }
         }
-        return super.onGenericMotionEvent(event);
+        return super.dispatchGenericMotionEvent(event);
     }
 
     @Override
