@@ -9,8 +9,8 @@ APK="$ROOT/build/TikTokLiteTv.apk"
 PKG="com.tiktoklite.tv"
 MIN_SDK=24
 TARGET_SDK=34
-VERSION_CODE=4
-VERSION_NAME="1.3"
+VERSION_CODE=5
+VERSION_NAME="1.4"
 
 for tool in aapt2 javac d8 zipalign apksigner keytool zip unzip cargo rustc; do
     command -v "$tool" >/dev/null 2>&1 || { echo "missing tool: $tool"; exit 1; }

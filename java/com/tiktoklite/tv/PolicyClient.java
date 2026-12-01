@@ -6,11 +6,8 @@ import android.webkit.CookieManager;
 import android.webkit.SslErrorHandler;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
-import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-
-import java.io.ByteArrayInputStream;
 
 public class PolicyClient extends WebViewClient {
     static { System.loadLibrary("tiktoklite_tv"); }
@@ -52,38 +49,6 @@ public class PolicyClient extends WebViewClient {
         if (w != null) {
             w.evaluateJavascript(js, null);
         }
-    }
-
-    /** Chặn quảng cáo / thống kê cho nhẹ máy. */
-    private static boolean blocked(String u) {
-        return u.contains("google-analytics.com")
-                || u.contains("googletagmanager.com")
-                || u.contains("doubleclick.net")
-                || u.contains("googlesyndication.com")
-                || u.contains("app-measurement.com")
-                || u.contains("firebaseinstallations")
-                || u.contains("crashlytics.com")
-                || u.contains("facebook.net")
-                || u.contains("connect.facebook.net")
-                || u.contains("analytics.tiktok.com")
-                || u.contains("ads.tiktok.com")
-                || u.contains("business-api.tiktok.com")
-                || u.contains("mon.byteoversea.com")
-                || u.contains("log.byteoversea.com")
-                || u.contains("sf16-website-login.neutral.ttwstatic.com");
-    }
-
-    @Override
-    public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-        try {
-            String u = request.getUrl().toString().toLowerCase();
-            if (blocked(u)) {
-                return new WebResourceResponse("text/plain", "utf-8",
-                        new ByteArrayInputStream(new byte[0]));
-            }
-        } catch (Throwable ignored) {
-        }
-        return null;
     }
 
     @Override
