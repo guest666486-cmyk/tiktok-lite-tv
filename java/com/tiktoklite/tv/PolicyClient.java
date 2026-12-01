@@ -6,8 +6,11 @@ import android.webkit.CookieManager;
 import android.webkit.SslErrorHandler;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+
+import java.io.ByteArrayInputStream;
 
 public class PolicyClient extends WebViewClient {
     static { System.loadLibrary("tiktoklite_tv"); }
@@ -49,6 +52,39 @@ public class PolicyClient extends WebViewClient {
         if (w != null) {
             w.evaluateJavascript(js, null);
         }
+    }
+
+    /** Chặn quảng cáo / theo dõi (chỉ host quảng cáo, không chặn TikTok). */
+    private static final String[] AD_HOSTS = {
+        "googleadservices.com",
+        "googlesyndication.com",
+        "google-analytics.com",
+        "googletagmanager.com",
+        "googleadserver.com",
+        "crashlytics.com",
+        "connect.facebook.net",
+    };
+
+    private static boolean blocked(String u) {
+        for (String h : AD_HOSTS) {
+            if (u.contains(h)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+        try {
+            String u = request.getUrl().toString().toLowerCase();
+            if (blocked(u)) {
+                return new WebResourceResponse("text/plain", "utf-8",
+                        new ByteArrayInputStream(new byte[0]));
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
     }
 
     @Override
@@ -127,5 +163,15 @@ public class PolicyClient extends WebViewClient {
         "  setInterval(function(){ try {" +
         "    document.querySelectorAll('a[href*=\"/live\"],a[href*=\"/shop\"]').forEach(function(e){ e.remove(); });" +
         "  } catch(e){} }, 10000);" +
+        "  function watch(){ try {" +
+        "    var vids = document.querySelectorAll('video');" +
+        "    for (var i=0; i<vids.length; i++) {" +
+        "      var v = vids[i];" +
+        "      if (v.__ttWatch) continue;" +
+        "      v.__ttWatch = true;" +
+        "      v.addEventListener('ended', function(){ window.__ttScroll(1); });" +
+        "    }" +
+        "  } catch(e){} }" +
+        "  setInterval(watch, 2000);" +
         "})();";
 }
