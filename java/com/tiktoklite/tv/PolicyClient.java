@@ -1,5 +1,6 @@
 package com.tiktoklite.tv;
 
+import android.graphics.Bitmap;
 import android.net.http.SslError;
 import android.webkit.CookieManager;
 import android.webkit.SslErrorHandler;
@@ -16,7 +17,7 @@ public class PolicyClient extends WebViewClient {
 
     public native boolean shouldAllow(String url);
 
-    /** Goi tu Rust ngay sau khi tao WebView. */
+    /** Gọi từ Rust ngay sau khi tạo WebView. */
     public static void enableCookies(WebView w) {
         try {
             CookieManager cm = CookieManager.getInstance();
@@ -24,6 +25,10 @@ public class PolicyClient extends WebViewClient {
             cm.setAcceptThirdPartyCookies(w, true);
         } catch (Throwable ignored) {
         }
+    }
+
+    static WebView getWebView() {
+        return sWebView;
     }
 
     static void scrollNext() { run("window.__ttScroll && window.__ttScroll(1);"); }
@@ -53,13 +58,19 @@ public class PolicyClient extends WebViewClient {
     }
 
     @Override
+    public void onPageStarted(WebView view, String url, Bitmap favicon) {
+        Status.show("Đang tải...\n" + url);
+    }
+
+    @Override
     public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
-        // TV Android 7 hay thieu chung chi goc moi -> cho qua voi TikTok de van xem duoc
+        // TV Android 7 hay thiếu chứng chỉ gốc mới -> cho qua với TikTok
         String url = (error != null && error.getUrl() != null) ? error.getUrl() : "";
         if (url.contains("tiktok") || url.contains("tiktokcdn") || url.contains("byteoversea")) {
             handler.proceed();
         } else {
             handler.cancel();
+            Status.show("Lỗi chứng chỉ SSL:\n" + url);
         }
     }
 
@@ -67,6 +78,8 @@ public class PolicyClient extends WebViewClient {
     public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
         if (request.isForMainFrame()) {
             errorCount++;
+            Status.show("Lỗi mạng (" + error.getErrorCode() + "): " + error.getDescription()
+                    + (errorCount <= 2 ? "\nĐang thử lại..." : "\nNhấn Back rồi mở lại app."));
             if (errorCount <= 2) {
                 final WebView v = view;
                 view.postDelayed(new Runnable() {
@@ -74,7 +87,7 @@ public class PolicyClient extends WebViewClient {
                     public void run() {
                         v.reload();
                     }
-                }, 2000);
+                }, 2500);
             }
         }
     }
@@ -83,6 +96,7 @@ public class PolicyClient extends WebViewClient {
     public void onPageFinished(WebView view, String url) {
         errorCount = 0;
         sWebView = view;
+        Status.hide();
         view.evaluateJavascript(JS, null);
     }
 

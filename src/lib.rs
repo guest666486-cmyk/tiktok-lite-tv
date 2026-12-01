@@ -127,10 +127,10 @@ fn setup_webview(env: &mut jni::Env, activity: &JObject) -> jni::errors::Result<
         &[JValue::Int(1)],
     );
 
-    // User agent di dong de TikTok tra ve giao dien dang cuon doc
+    // User agent may tinh (desktop) - TikTok tra ve giao dien web day du, on dinh tren TV
     if let Ok(ua) = env.new_string(
-        "Mozilla/5.0 (Linux; Android 10; SM-G975F) AppleWebKit/537.36 \
-         (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36",
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 \
+         (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
     ) {
         let _ = env.call_method(
             &settings,
